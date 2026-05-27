@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-Powered SOC Threat Detection Lab | Security Operations Center Dashboard</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="AI-Powered SOC Threat Detection Lab simulation console for monitoring real-time intrusion events, log ingestion pipelines, and attack scenarios.">
+  <meta name="author" content="Siva Subrahmanya Pushkal Kothuru">
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS / Premium Vanilla Styling links -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Scanning grid background and overlay -->
+  <div class="cyber-grid"></div>
+  <div class="scanlines"></div>
+  
+  <!-- Full Screen Attack Alarm Glitch Shield -->
+  <div id="alarm-overlay" class="alarm-overlay hidden">
+    <div class="alarm-banner">
+      <div class="alarm-icon"><i data-lucide="shield-alert" class="pulse"></i></div>
+      <h2 class="alarm-title">THREAT DETECTED</h2>
+      <p class="alarm-desc">SIEM alert escalation: Critical IDS rules triggering. Review live logs immediately.</p>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><i data-lucide="terminal"></i></div>
+        <div>
+          <h1 class="brand-title">APEX_SOC</h1>
+          <span class="brand-subtitle">SIEM Monitoring Console</span>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-item active" id="nav-btn-dashboard" data-tab="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#alerts" class="nav-item" id="nav-btn-alerts" data-tab="alerts">
+          <i data-lucide="bell-ring"></i>
+          <span>Alert Feed</span>
+          <span class="badge badge-danger hidden" id="sidebar-alert-count">0</span>
+        </a>
+        <a href="#hunting" class="nav-item" id="nav-btn-hunting" data-tab="hunting">
+          <i data-lucide="search"></i>
+          <span>Threat Hunting</span>
+        </a>
+        <a href="#rules" class="nav-item" id="nav-btn-rules" data-tab="rules">
+          <i data-lucide="file-code"></i>
+          <span>Rule Manager</span>
+        </a>
+        <a href="#simulator" class="nav-item" id="nav-btn-simulator" data-tab="simulator">
+          <i data-lucide="swords"></i>
+          <span>Attack Simulator</span>
+        </a>
+        <a href="#docker" class="nav-item" id="nav-btn-docker" data-tab="docker">
+          <i data-lucide="container"></i>
+          <span>Infrastructure</span>
+        </a>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="infra-status">
+          <span class="status-indicator online"></span>
+          <span class="status-label">Elastic Pipeline Active</span>
+        </div>
+        <div class="system-time" id="system-time">
+          UTC: --:--:--
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+    <main class="main-content">
+      
+      <!-- Top Bar Header -->
+      <header class="topbar">
+        <div class="topbar-search">
+          <span class="search-icon"><i data-lucide="shield"></i></span>
+          <span class="topbar-status-text">Wazuh-ELK Integration Status: <strong style="color: var(--neon-green);">CONNECTED</strong></span>
+        </div>
+        
+        <div class="topbar-actions">
+          <button id="tick-btn" class="btn btn-secondary btn-small" title="Trigger a random background event log">
+            <i data-lucide="activity"></i>
+            <span>Inject Random Traffic</span>
+          </button>
+          
+          <div class="profile-info">
+            <div class="avatar">SOC</div>
+            <span>Pushkal_L1_Analyst</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Views (Toggled by Tab Script) -->
+      <div class="content-wrapper">
+
+        <!-- ==================== TAB: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-view active">
+          
+          <!-- Key Metrics Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card glass-panel" id="metric-unresolved-alerts">
+              <div class="metric-icon alert-red"><i data-lucide="shield-alert"></i></div>
+              <div class="metric-info">
+                <span class="metric-label">Active SIEM Alerts</span>
+                <h3 class="metric-val" id="val-unresolved">0</h3>
+              </div>
+            </div>
+            
+            <div class="metric-card glass-panel" id="metric-wazuh-agents">
+              <div class="metric-icon alert-green"><i data-lucide="cpu"></i></div>
+              <div class="metric-info">
+                <span class="metric-label">Wazuh Agents Online</span>
+                <h3 class="metric-val" id="val-agents">0 / 0</h3>
+              </div>
+            </div>
+            
+            <div class="metric-card glass-panel" id="metric-logs-ingested">
+              <div class="metric-icon alert-blue"><i data-lucide="database"></i></div>
+              <div class="metric-info">
+                <span class="metric-label">Logs Centralized</span>
+                <h3 class="metric-val" id="val-logs">0</h3>
+              </div>
+            </div>
+            
+            <div class="metric-card glass-panel" id="metric-threat-level">
+              <div class="metric-icon alert-orange"><i data-lucide="flame"></i></div>
+              <div class="metric-info">
+                <span class="metric-label">Threat Level</span>
+                <h3 class="metric-val" id="val-threat">NORMAL</h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="charts-row">
+            <div class="chart-container glass-panel">
+              <h3 class="panel-title">Alert Frequency (Last 12 Hours)</h3>
+              <div class="chart-wrapper">
+                <canvas id="chart-alerts-timeline"></canvas>
+              </div>
+            </div>
+            
+            <div class="chart-container glass-panel">
+              <h3 class="panel-title">Alerts by Severity</h3>
+              <div class="chart-wrapper">
+                <canvas id="chart-alerts-severity"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Assets Table / Alert Sources Row -->
+          <div class="charts-row">
+            <!-- Top Target IPs -->
+            <div class="table-panel glass-panel">
+              <h3 class="panel-title">Top Target Endpoints Under Attack</h3>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Host ID / IP</th>
+                    <th>Logs Ingested</th>
+                    <th>Threat Density</th>
+                    <th>Severity Score</th>
+                  </tr>
+                </thead>
+                <tbody id="top-targets-tbody">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pipeline Status Map -->
+            <div class="table-panel glass-panel">
+              <h3 class="panel-title">Integration Logs Stream Pipeline</h3>
+              <div class="pipeline-visual">
+                <div class="node-item">
+                  <div class="node-icon alert-green"><i data-lucide="server"></i></div>
+                  <span class="node-label">Endpoints (Wazuh Agents)</span>
+                </div>
+                <div class="node-arrow"><i data-lucide="arrow-right"></i></div>
+                <div class="node-item">
+                  <div class="node-icon alert-blue"><i data-lucide="container"></i></div>
+                  <span class="node-label">Wazuh Manager</span>
+                </div>
+                <div class="node-arrow"><i data-lucide="arrow-right"></i></div>
+                <div class="node-item">
+                  <div class="node-icon alert-orange"><i data-lucide="arrow-up-right-from-square"></i></div>
+                  <span class="node-label">Suricata IDS / Zeek</span>
+                </div>
+                <div class="node-arrow"><i data-lucide="arrow-right"></i></div>
+                <div class="node-item font-glow">
+                  <div class="node-icon alert-pink"><i data-lucide="layers"></i></div>
+                  <span class="node-label">Logstash & ES indexer</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: ALERT FEED ==================== -->
+        <section id="tab-alerts" class="tab-view">
+          <div class="filter-bar glass-panel">
+            <div class="filters-group">
+              <div class="filter-item">
+                <label for="filter-severity">Severity</label>
+                <select id="filter-severity" class="filter-select">
+                  <option value="">All Severities</option>
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+
+              <div class="filter-item">
+                <label for="filter-source">Source Engine</label>
+                <select id="filter-source" class="filter-select">
+                  <option value="">All Engines</option>
+                  <option value="Wazuh">Wazuh SIEM</option>
+                  <option value="Suricata">Suricata IDS</option>
+                  <option value="Zeek">Zeek Audit</option>
+                </select>
+              </div>
+              
+              <div class="filter-item">
+                <label for="filter-status">Status</label>
+                <select id="filter-status" class="filter-select">
+                  <option value="Unresolved">Unresolved</option>
+                  <option value="Investigating">Investigating</option>
+                  <option value="Resolved">Resolved</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="alert-search-input" class="search-input" placeholder="Search alerts by IP, rule...">
+            </div>
+          </div>
+
+          <div class="alerts-feed-wrapper" id="alerts-feed-container">
+            <!-- Alert Cards Injected dynamically by JS -->
+          </div>
+        </section>
+
+        <!-- ==================== TAB: THREAT HUNTING ==================== -->
+        <section id="tab-hunting" class="tab-view">
+          <div class="hunting-header glass-panel">
+            <h3 class="panel-title">Wazuh-ELK Discover (Log Explorer Query)</h3>
+            <p class="panel-desc">Search through centralized auth.log, syslog, Suricata eve.json, and Zeek network flow logs.</p>
+            
+            <div class="query-bar">
+              <span class="kql-label">KQL</span>
+              <input type="text" id="hunting-query-input" class="query-input" placeholder="Enter query string (e.g. 'Failed password', 'srv-win-dc-01', 'REJECT', etc.)">
+              <button id="hunting-search-btn" class="btn btn-primary">
+                <i data-lucide="search"></i>
+                <span>Query Logs</span>
+              </button>
+            </div>
+            
+            <div class="query-shortcuts">
+              <span>Filter Presets:</span>
+              <button class="badge badge-btn" data-query="Failed password">Failed SSH Logins</button>
+              <button class="badge badge-btn" data-query="PSEXECSVC">PsExec Executions</button>
+              <button class="badge badge-btn" data-query="REJECT">Zeek Rejected Connection</button>
+              <button class="badge badge-btn" data-query="UNION SELECT">SQLi URIs</button>
+              <button class="badge badge-btn" data-query="">Clear Filters</button>
+            </div>
+          </div>
+
+          <div class="log-results-container glass-panel">
+            <div class="terminal-header">
+              <div class="terminal-dots">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <div class="terminal-title">Centralized Logs Explorer</div>
+              <span class="log-count-indicator" id="log-count-indicator">Ingested logs: 0</span>
+            </div>
+            
+            <div class="terminal-body log-viewer" id="log-viewer-console">
+              <!-- Logs loaded here -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: RULE MANAGER ==================== -->
+        <section id="tab-rules" class="tab-view">
+          <div class="rules-tab-grid">
+            <!-- Left Side: Rules list -->
+            <div class="rules-list-panel glass-panel">
+              <h3 class="panel-title">Active Security Detection Rules</h3>
+              <p class="panel-desc">XML configurations for Wazuh endpoint agents and Suricata network flow rules.</p>
+              
+              <div class="rules-filter">
+                <button class="btn btn-secondary btn-small rule-filter-btn active" data-source="Wazuh">Wazuh rules (XML)</button>
+                <button class="btn btn-secondary btn-small rule-filter-btn" data-source="Suricata">Suricata Rules (Signatures)</button>
+              </div>
+              
+              <div class="rules-list-container" id="rules-list-container">
+                <!-- Rules list items injected via JS -->
+              </div>
+            </div>
+
+            <!-- Right Side: Rule details & Interactive rule tester -->
+            <div class="rules-interactive-panel">
+              <!-- Rule view block -->
+              <div class="rule-details-card glass-panel">
+                <h3 class="panel-title" id="rule-details-title">Select a rule</h3>
+                <div class="rule-meta-info">
+                  <span class="badge" id="rule-details-badge">Wazuh Level -</span>
+                  <span class="badge" id="rule-details-category">Category: -</span>
+                </div>
+                <div class="code-editor-mock">
+                  <div class="editor-header">
+                    <span class="editor-filename" id="rule-filename">rule.xml</span>
+                  </div>
+                  <pre class="editor-code"><code id="rule-code-content"><!-- Select a rule to inspect code --></code></pre>
+                </div>
+              </div>
+
+              <!-- Rule Tester block -->
+              <div class="rule-tester-card glass-panel">
+                <h3 class="panel-title"><i data-lucide="shield-check" style="vertical-align: middle; margin-right: 6px;"></i> Rule Analysis Engine Tester</h3>
+                <p class="panel-desc">Simulate how Wazuh and Suricata parse raw event logs against regex decoders.</p>
+                
+                <div class="form-group">
+                  <label for="tester-log-source">Ingestion Stream Engine</label>
+                  <select id="tester-log-source" class="filter-select select-full">
+                    <option value="Wazuh">Wazuh Agent log collector</option>
+                    <option value="Suricata">Suricata network traffic mirror</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label for="tester-log-message">Raw Log Line Message</label>
+                  <textarea id="tester-log-message" class="query-input text-area" placeholder="Enter syslog or packet payload... (e.g. 'Failed password for root from 185.220.101.44 port 51000 ssh2')"></textarea>
+                </div>
+
+                <button id="btn-run-tester" class="btn btn-primary btn-full">
+                  <i data-lucide="play"></i>
+                  <span>Analyze Log Line</span>
+                </button>
+                
+                <div class="tester-result hidden" id="tester-result-container">
+                  <div class="result-header" id="tester-result-header">
+                    <i data-lucide="shield-alert"></i>
+                    <span id="tester-result-title">RULE TRIGGERED</span>
+                  </div>
+                  <p class="result-message" id="tester-result-msg"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: ATTACK SIMULATOR ==================== -->
+        <section id="tab-simulator" class="tab-view">
+          <div class="simulator-wrapper glass-panel">
+            <h3 class="panel-title"><i data-lucide="swords" style="vertical-align: middle; margin-right: 6px;"></i> Cyber Attack Simulation Lab</h3>
+            <p class="panel-desc">Deploy attacks on simulated hosts inside the network to verify rule integration, log aggregation, and SIEM alerting pipelines.</p>
+            
+            <div class="attack-grid">
+              
+              <!-- Attack 1: Brute Force -->
+              <div class="attack-card">
+                <div class="attack-header">
+                  <span class="attack-num">01</span>
+                  <i data-lucide="key-round"></i>
+                </div>
+                <h4 class="attack-title">SSH Brute Force Attack</h4>
+                <p class="attack-desc">Simulates a distributed credential stuffing attack from a external TOR exit node IP targeting Linux web servers.</p>
+                <div class="attack-tags">
+                  <span>Wazuh Rule 5720</span>
+                  <span>Auth logs</span>
+                  <span>Port 22</span>
+                </div>
+                <button class="btn btn-danger btn-full run-attack-btn" data-attack="brute_force">
+                  <span>Launch Simulation</span>
+                </button>
+              </div>
+
+              <!-- Attack 2: Port Scanning -->
+              <div class="attack-card">
+                <div class="attack-header">
+                  <span class="attack-num">02</span>
+                  <i data-lucide="radar"></i>
+                </div>
+                <h4 class="attack-title">Nmap Port Scan Sweep</h4>
+                <p class="attack-desc">Simulates a local nmap TCP connection sweep scanning common system ports, registering with Suricata and Zeek flow analyzers.</p>
+                <div class="attack-tags">
+                  <span>Suricata Rule 2003068</span>
+                  <span>Zeek flows</span>
+                  <span>Recon</span>
+                </div>
+                <button class="btn btn-danger btn-full run-attack-btn" data-attack="port_scan">
+                  <span>Launch Simulation</span>
+                </button>
+              </div>
+
+              <!-- Attack 3: Suspicious Activity -->
+              <div class="attack-card">
+                <div class="attack-header">
+                  <span class="attack-num">03</span>
+                  <i data-lucide="user-x"></i>
+                </div>
+                <h4 class="attack-title">Suspicious Off-Hours Admin Login</h4>
+                <p class="attack-desc">Simulates administrative accounts authenticating outside normal business hours, followed by credential audits.</p>
+                <div class="attack-tags">
+                  <span>AD Security Log</span>
+                  <span>Wazuh Rule 100003</span>
+                  <span>IAM Drift</span>
+                </div>
+                <button class="btn btn-danger btn-full run-attack-btn" data-attack="suspicious_login">
+                  <span>Launch Simulation</span>
+                </button>
+              </div>
+
+              <!-- Attack 4: Lateral Movement -->
+              <div class="attack-card">
+                <div class="attack-header">
+                  <span class="attack-num">04</span>
+                  <i data-lucide="move-right"></i>
+                </div>
+                <h4 class="attack-title">PsExec Lateral Movement</h4>
+                <p class="attack-desc">Simulates pivot mapping and service installations (Event ID 7045) from compromised servers to internal Active Directory controllers.</p>
+                <div class="attack-tags">
+                  <span>Wazuh Rule 100002</span>
+                  <span>Event 7045</span>
+                  <span>Priv Escalation</span>
+                </div>
+                <button class="btn btn-danger btn-full run-attack-btn" data-attack="lateral_movement">
+                  <span>Launch Simulation</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Attack Simulation Output Console -->
+            <div class="terminal-header" style="margin-top: 30px;">
+              <div class="terminal-dots">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <div class="terminal-title">Simulation Logs Console</div>
+            </div>
+            <div class="terminal-body" id="simulator-console">
+              [SYSTEM] Laboratory environment ready. Select an attack pattern to deploy simulated actions...
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: DOCKER DOCKER ==================== -->
+        <section id="tab-docker" class="tab-view">
+          <div class="docker-header-row glass-panel">
+            <h3 class="panel-title"><i data-lucide="container" style="vertical-align: middle; margin-right: 6px;"></i> Docker Node Cluster Configuration</h3>
+            <p class="panel-desc">Monitor docker-compose services hosting the Security Operations Center. View live resource usage and port bindings.</p>
+          </div>
+
+          <!-- Docker Nodes Grid -->
+          <div class="docker-grid-container" id="docker-grid-container">
+            <!-- Containers injected dynamically via JS -->
+          </div>
+
+          <!-- Python Custom Analyzers Panel -->
+          <div class="scripts-panel glass-panel" style="margin-top: 30px;">
+            <h3 class="panel-title"><i data-lucide="cog" style="vertical-align: middle; margin-right: 6px;"></i> SOC Python Automation Engines</h3>
+            <p class="panel-desc">Run Python parsing utilities that analyze raw logs and output alerts, representing threat hunters' custom cron integrations.</p>
+            
+            <div class="scripts-row">
+              <div class="script-executor-card">
+                <h5>Suricata `eve.json` Log Parser</h5>
+                <p>Iterates on Suricata raw outputs, grouping signatures and writing structured JSON summaries.</p>
+                <button class="btn btn-secondary btn-small run-script-btn" data-script="eve_json_parser">Run Script</button>
+              </div>
+              
+              <div class="script-executor-card">
+                <h5>Zeek Anomaly Flow Detector</h5>
+                <p>Parses TCP/UDP network flow logs from Zeek to check for high numbers of connection rejects (potential port scans).</p>
+                <button class="btn btn-secondary btn-small run-script-btn" data-script="zeek_conn_analyzer">Run Script</button>
+              </div>
+              
+              <div class="script-executor-card">
+                <h5>Wazuh LDAP Reconciliation Script</h5>
+                <p>Uses python LDAP wrapper to check if registered Wazuh agent names match host lists on Active Directory domain controllers.</p>
+                <button class="btn btn-secondary btn-small run-script-btn" data-script="wazuh_agent_reconciliation">Run Script</button>
+              </div>
+            </div>
+
+            <!-- Script execution stdout viewer -->
+            <div class="terminal-header" style="margin-top: 20px;">
+              <div class="terminal-dots">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <div class="terminal-title">Python Interpreter STDOUT</div>
+            </div>
+            <pre class="terminal-body" id="script-stdout-console">Waiting for python process invocation...</pre>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

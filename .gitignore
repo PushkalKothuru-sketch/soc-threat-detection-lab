@@ -1,0 +1,18 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Databases
+backend/soc_lab.db
+
+# Logs
+*.log
+backend/*.log
+frontend/*.log
+
+# OS
+.DS_Store
+Thumbs.db
